@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>منصة المخططات التفاعلية الذكية - الإصدار الثالث</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #0f172a;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* Header */
+    header {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #60a5fa;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button, .btn {
+      background-color: #334155;
+      color: var(--text-main);
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    button:hover, .btn:hover { background-color: #475569; }
+    button.active {
+      background-color: var(--primary);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    button.btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+    button.btn-primary:hover { background-color: var(--primary-hover); }
+    button.btn-success {
+      background-color: var(--success);
+      border-color: var(--success);
+      color: #064e3b;
+      font-weight: 700;
+    }
+    button.btn-danger {
+      background-color: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+    button.btn-danger:hover { background-color: var(--danger); color: #fff; }
+    input[type="file"] { display: none; }
+
+    /* Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+    .canvas-area {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-image: radial-gradient(#334155 1px, transparent 1px);
+      background-size: 24px 24px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .canvas-area:active { cursor: grabbing; }
+    .canvas-area.edit-cursor { cursor: crosshair; }
+
+    #transformContainer {
+      position: relative;
+      transform-origin: 0 0;
+      display: inline-block;
+      user-select: none;
+    }
+    #mainImage {
+      display: block;
+      max-width: none;
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      pointer-events: none;
+    }
+
+    /* Hotspots */
+    .hotspot {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #fff;
+      transition: transform 0.15s ease;
+      z-index: 5;
+    }
+    .hotspot:hover, .hotspot.selected {
+      transform: translate(-50%, -50%) scale(1.25);
+      z-index: 10;
+    }
+    .hotspot::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid inherit;
+      animation: pulse 2s infinite;
+      pointer-events: none;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    /* Floating Zoom Controls */
+    .zoom-controls {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      gap: 6px;
+      z-index: 15;
+      backdrop-filter: blur(6px);
+    }
+    .status-badge {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Side Panel */
+    .side-panel {
+      width: 360px;
+      max-width: 100vw;
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 25;
+      transition: transform 0.25s ease;
+    }
+    .side-panel.hidden { display: none; }
+    .panel-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+    .panel-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    input[type="text"], textarea, select {
+      background-color: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .color-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .color-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .color-dot.active {
+      border-color: #fff;
+      transform: scale(1.15);
+    }
+    .spec-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+    }
+    .spec-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .spec-table td:first-child {
+      color: var(--text-muted);
+      font-weight: 600;
+      width: 42%;
+    }
+    .category-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      width: fit-content;
+    }
+    .hs-image-preview {
+      width: 100%;
+      max-height: 210px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 4px;
+    }
+    .img-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 540px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-box h3 { font-size: 1.1rem; color: #60a5fa; }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #exportCodeArea {
+      height: 130px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      direction: ltr;
+      resize: none;
+    }
+
+    @media (max-width: 768px) {
+      .workspace { flex-direction: column; }
+      .side-panel {
+        width: 100%;
+        height: 54vh;
+        border-right: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>📍</span>
+    <span>منصة المخططات التفاعلية</span>
+  </div>
+  <div class="toolbar">
+    <label class="btn" title="رفع صورة المخطط الأساسية من جهازك">
+      🖼️ رفع صورة المخطط
+      <input type="file" id="imageUpload" accept="image/*" />
+    </label>
+    <button id="btnViewMode" class="active" onclick="setMode('view')">👁️ وضع العرض</button>
+    <button id="btnEditMode" onclick="setMode('edit')">✏️ إضافة/تعديل نقاط</button>
+    <button class="btn-success" onclick="openExportModal()">📤 تصدير للإرسال</button>
+    <label class="btn" title="استيراد ملف مشروع JSON">
+      📂 استيراد
+      <input type="file" id="jsonImport" accept=".json" />
+    </label>
+    <button class="btn-danger" onclick="resetProject()" title="مسح النقاط والبدء من جديد">🗑️ تصفير</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="canvas-area" id="canvasArea">
+    <div class="status-badge" id="statusBadge">وضع العرض: اضغط على أي نقطة ملونة لعرض بياناتها وصورتها</div>
+    <div id="transformContainer">
+      <img id="mainImage" src="" alt="المخطط التفاعلي" />
+      <div id="hotspotsLayer"></div>
+    </div>
+    <div class="zoom-controls">
+      <button onclick="zoomBy(0.25)" title="تكبير">➕</button>
+      <button onclick="zoomBy(-0.25)" title="تصغير">➖</button>
+      <button onclick="resetView()" title="إعادة ضبط العرض">🎯 وسط</button>
+    </div>
+  </div>
+
+  <!-- Side Panel -->
+  <div class="side-panel hidden" id="sidePanel">
+    <div class="panel-header">
+      <span id="panelTitle">تفاصيل النقطة</span>
+      <button onclick="closePanel()" style="padding: 2px 8px;">✕</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal-box">
+    <h3>📤 تصدير المخطط للإرسال والمشاركة</h3>
+    <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.6;">
+      يتم دمج صورتك الأساسية وصور النقاط وكافة البيانات داخل <strong>ملف HTML واحد مستقل</strong> يعمل على أي هاتف أو حاسوب بدون إنترنت عند إرساله عبر واتساب أو تيليجرام.
+    </p>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="downloadStandaloneHTML()">⬇️ تنزيل كملف HTML جاهز</button>
+      <button class="btn-success" onclick="shareStandaloneHTML()">📲 مشاركة مباشرة (واتساب / تيليجرام)</button>
+      <button onclick="downloadJSON()">💾 حفظ نسخة احتياطية (JSON)</button>
+    </div>
+    <div class="form-group">
+      <label>أو انسخ كود الصفحة المستقلة مباشرة:</label>
+      <textarea id="exportCodeArea" readonly></textarea>
+      <button onclick="copyExportCode()" style="width: fit-content;">📋 نسخ الكود بالكامل</button>
+    </div>
+    <div style="display: flex; justify-content: flex-end;">
+      <button onclick="closeExportModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+      <rect width="900" height="520" fill="#162032"/>
+      <g stroke="#24344d" stroke-width="1">
+        <path d="M0 60 H900 M0 120 H900 M0 180 H900 M0 240 H900 M0 300 H900 M0 360 H900 M0 420 H900 M0 480 H900"/>
+        <path d="M60 0 V520 M120 0 V520 M180 0 V520 M240 0 V520 M300 0 V520 M360 0 V520 M420 0 V520 M480 0 V520 M540 0 V520 M600 0 V520 M660 0 V520 M720 0 V520 M780 0 V520 M840 0 V520"/>
+      </g>
+      <text x="450" y="45" fill="#93c5fd" font-family="Arial" font-size="22" font-weight="bold" text-anchor="middle">مخطط توضيحي لوحدة عزل الغاز - ارفع صورتك وأضف النقاط</text>
+      <path d="M60 260 H220" stroke="#f59e0b" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="140" cy="260" r="18" fill="#1e293b" stroke="#f59e0b" stroke-width="4"/>
+      <rect x="220" y="180" width="360" height="160" rx="75" fill="#1e293b" stroke="#60a5fa" stroke-width="5"/>
+      <line x1="230" y1="265" x2="570" y2="265" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8,6"/>
+      <text x="400" y="235" fill="#e2e8f0" font-family="Arial" font-size="18" font-weight="bold" text-anchor="middle">عازلة المرحلة الأولى (V-101)</text>
+      <text x="400" y="305" fill="#94a3b8" font-family="Arial" font-size="14" text-anchor="middle">منطقة فصل النفط والماء والغاز</text>
+      <path d="M400 180 V95 H760" fill="none" stroke="#10b981" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M580 260 H810" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/>
+      <path d="M480 340 V430 H760" fill="none" stroke="#3b82f6" stroke-width="10" stroke-linejoin="round"/>
+    </svg>
+  `);
+
+  const COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+  let state = {
+    image: DEFAULT_SVG,
+    mode: 'view', // 'view' | 'edit'
+    selectedId: null,
+    hotspots: [
+      {
+        id: 'hs-1', x: 15.5, y: 50.0,
+        title: 'صمام الدخول الرئيسي (SDV-101)',
+        category: 'صمامات التحكم',
+        color: '#f59e0b',
+        image: '',
+        description: 'صمام الإغلاق الاضطراري لخط الإنتاج القادم من الآبار إلى العازلة.',
+        specs: [{ key: 'الضغط التشغيلي', val: '42 Bar' }, { key: 'الحالة', val: 'مفتوح (Open)' }]
+      },
+      {
+        id: 'hs-2', x: 44.4, y: 45.0,
+        title: 'عازلة المرحلة الأولى (V-101)',
+        category: 'أوعية العزل',
+        color: '#3b82f6',
+        image: '',
+        description: 'وعاء عزل أفقي ثلاثي الأطوار لفصل الغاز المصاحب والنفط الخام والماء.',
+        specs: [{ key: 'السعة التصميمية', val: '120,000 برميل/يوم' }, { key: 'درجة الحرارة', val: '58 °C' }]
+      },
+      {
+        id: 'hs-3', x: 68.0, y: 18.2,
+        title: 'خط تصدير الغاز المصاحب',
+        category: 'خطوط الغاز',
+        color: '#10b981',
+        image: '',
+        description: 'خط نقل الغاز المفصول من أعلى العازلة نحو وحدات الكبس والمعالجة.',
+        specs: [{ key: 'القطر', val: '16 بوصة' }, { key: 'صمام الأمان', val: 'PSV-104A/B' }]
+      }
+    ]
+  };
+
+  let scale = 1, panX = 0, panY = 0;
+  let isDragging = false, startX = 0, startY = 0, hasMoved = false;
+
+  const canvasArea = document.getElementById('canvasArea');
+  const transformContainer = document.getElementById('transformContainer');
+  const mainImage = document.getElementById('mainImage');
+  const hotspotsLayer = document.getElementById('hotspotsLayer');
+  const sidePanel = document.getElementById('sidePanel');
+  const panelTitle = document.getElementById('panelTitle');
+  const panelBody = document.getElementById('panelBody');
+
+  function init() {
+    const saved = localStorage.getItem('interactive_mapper_v3');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.image) {
+          state.image = parsed.image;
+          state.hotspots = parsed.hotspots || [];
+        }
+      } catch (e) {}
+    }
+    mainImage.onload = () => {
+      fitImageToScreen();
+      renderHotspots();
+    };
+    mainImage.src = state.image;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('interactive_mapper_v3', JSON.stringify({
+        image: state.image,
+        hotspots: state.hotspots
+      }));
+    } catch (e) {
+      console.warn('Storage quota exceeded');
+    }
+  }
+
+  function fitImageToScreen() {
+    const rect = canvasArea.getBoundingClientRect();
+    const imgW = mainImage.naturalWidth || 900;
+    const imgH = mainImage.naturalHeight || 520;
+    scale = Math.min((rect.width - 40) / imgW, (rect.height - 40) / imgH, 1);
+    if (scale <= 0) scale = 0.5;
+    panX = (rect.width - imgW * scale) / 2;
+    panY = (rect.height - imgH * scale) / 2;
+    applyTransform();
+  }
+
+  function applyTransform() {
+    transformContainer.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  }
+
+  function zoomBy(delta) {
+    const rect = canvasArea.getBoundingClientRect();
+    const cx = rect.width / 2, cy = rect.height / 2;
+    const newScale = Math.min(Math.max(scale + delta, 0.2), 5);
+    panX = cx - ((cx - panX) / scale) * newScale;
+    panY = cy - ((cy - panY) / scale) * newScale;
+    scale = newScale;
+    applyTransform();
+  }
+
+  function resetView() { fitImageToScreen(); }
+
+  function setMode(mode) {
+    state.mode = mode;
+    document.getElementById('btnViewMode').classList.toggle('active', mode === 'view');
+    document.getElementById('btnEditMode').classList.toggle('active', mode === 'edit');
+    canvasArea.classList.toggle('edit-cursor', mode === 'edit');
+
+    const badge = document.getElementById('statusBadge');
+    badge.textContent = mode === 'edit'
+      ? 'وضع التعديل: انقر في أي مكان على الصورة لإضافة نقطة جديدة'
+      : 'وضع العرض: اضغط على أي نقطة ملونة لعرض بياناتها وصورتها';
+
+    renderHotspots();
+    if (state.selectedId) renderPanel();
+  }
+
+  function compressImage(file, maxDim, quality, cb) {
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const img = new Image();
+      img.onload = function() {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('imageUpload').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    compressImage(file, 1600, 0.85, (dataUrl) => {
+      state.image = dataUrl;
+      state.hotspots = [];
+      state.selectedId = null;
+      closePanel();
+      mainImage.src = state.image;
+      saveState();
+    });
+  });
+
+  canvasArea.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvasArea.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const delta = e.deltaY < 0 ? 0.15 : -0.15;
+    const newScale = Math.min(Math.max(scale + delta, 0.2), 5);
+    panX = mx - ((mx - panX) / scale) * newScale;
+    panY = my - ((my - panY) / scale) * newScale;
+    scale = newScale;
+    applyTransform();
+  }, { passive: false });
+
+  canvasArea.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.hotspot') || e.target.closest('.zoom-controls')) return;
+    isDragging = true; hasMoved = false;
+    startX = e.clientX - panX; startY = e.clientY - panY;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startX - panX, dy = e.clientY - startY - panY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) hasMoved = true;
+    panX = e.clientX - startX; panY = e.clientY - startY;
+    applyTransform();
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (!hasMoved && state.mode === 'edit') {
+      const rect = transformContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left, clickY = e.clientY - rect.top;
+      if (clickX >= 0 && clickX <= rect.width && clickY >= 0 && clickY <= rect.height) {
+        const pctX = Number(((clickX / rect.width) * 100).toFixed(2));
+        const pctY = Number(((clickY / rect.height) * 100).toFixed(2));
+        addHotspot(pctX, pctY);
+      }
+    }
+  });
+
+  function addHotspot(x, y) {
+    const newHs = {
+      id: 'hs-' + Date.now(), x, y,
+      title: 'نقطة جديدة #' + (state.hotspots.length + 1),
+      category: 'معدات / موقع',
+      color: COLORS[state.hotspots.length % COLORS.length],
+      image: '',
+      description: '',
+      specs: [{ key: 'الرمز', val: '' }]
+    };
+    state.hotspots.push(newHs);
+    state.selectedId = newHs.id;
+    saveState();
+    renderHotspots();
+    renderPanel();
+  }
+
+  function renderHotspots() {
+    hotspotsLayer.innerHTML = '';
+    state.hotspots.forEach((hs, idx) => {
+      const el = document.createElement('div');
+      el.className = 'hotspot' + (hs.id === state.selectedId ? ' selected' : '');
+      el.style.left = hs.x + '%';
+      el.style.top = hs.y + '%';
+      el.style.backgroundColor = hs.color;
+      el.textContent = idx + 1;
+      el.title = hs.title;
+      el.onclick = (ev) => {
+        ev.stopPropagation();
+        state.selectedId = hs.id;
+        renderHotspots();
+        renderPanel();
+      };
+      hotspotsLayer.appendChild(el);
+    });
+  }
+
+  function closePanel() {
+    sidePanel.classList.add('hidden');
+    state.selectedId = null;
+    renderHotspots();
+  }
+
+  function renderPanel() {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) {
+      sidePanel.classList.add('hidden');
+      return;
+    }
+    sidePanel.classList.remove('hidden');
+
+    if (state.mode === 'view') {
+      panelTitle.textContent = 'بيانات النقطة المحددة';
+      const imgHTML = hs.image ? `<img class="hs-image-preview" src="${hs.image}" alt="صورة النقطة" />` : '';
+      let specsHTML = '';
+      if (hs.specs && hs.specs.length > 0) {
+        specsHTML = '<table class="spec-table">' +
+          hs.specs.filter(s => s.key || s.val).map(s =>
+            `<tr><td>${escapeHTML(s.key)}</td><td>${escapeHTML(s.val)}</td></tr>`
+          ).join('') + '</table>';
+      }
+      panelBody.innerHTML = `
+        <span class="category-tag" style="background:${hs.color}33; color:${hs.color}; border:1px solid ${hs.color}66;">
+          ${escapeHTML(hs.category || 'عام')}
+        </span>
+        <h2 style="font-size:1.2rem; line-height:1.4;">${escapeHTML(hs.title)}</h2>
+        ${imgHTML}
+        <p style="color:#cbd5e1; font-size:0.92rem; line-height:1.65; white-space:pre-line;">
+          ${escapeHTML(hs.description || 'لا يوجد وصف إضافي مسجل لهذه النقطة.')}
+        </p>
+        ${specsHTML}
+        <div style="margin-top:auto; padding-top:12px;">
+          <button onclick="setMode('edit')" style="width:100%; justify-content:center;">✏️ تعديل بيانات وصورة النقطة</button>
+        </div>
+      `;
+    } else {
+      panelTitle.textContent = 'تعديل النقطة التفاعلية';
+      const colorsHTML = COLORS.map(c =>
+        `<div class="color-dot ${hs.color === c ? 'active' : ''}" style="background:${c}" onclick="updateHsColor('${c}')"></div>`
+      ).join('');
+      const imgPreview = hs.image ? `<img class="hs-image-preview" src="${hs.image}" alt="معاينة" />` : '';
+
+      const specsInputs = (hs.specs || []).map((s, i) => `
+        <div class="spec-row">
+          <input type="text" placeholder="اسم الحقل" value="${escapeAttr(s.key)}" oninput="updateSpec(${i}, 'key', this.value)" />
+          <input type="text" placeholder="القيمة" value="${escapeAttr(s.val)}" oninput="updateSpec(${i}, 'val', this.value)" />
+          <button class="btn-danger" onclick="removeSpec(${i})" style="padding:6px 9px;">✕</button>
+        </div>
+      `).join('');
+
+      panelBody.innerHTML = `
+        <div class="form-group">
+          <label>عنوان الجزء / المعدة</label>
+          <input type="text" value="${escapeAttr(hs.title)}" oninput="updateHsField('title', this.value)" />
+        </div>
+        <div class="form-group">
+          <label>التصنيف</label>
+          <input type="text" value="${escapeAttr(hs.category)}" oninput="updateHsField('category', this.value)" />
+        </div>
+        <div class="form-group">
+          <label>صورة مرفقة للنقطة (اختياري)</label>
+          ${imgPreview}
+          <div class="img-actions">
+            <label class="btn" style="font-size:0.8rem;">
+              📷 ${hs.image ? 'تغيير الصورة' : 'إرفاق صورة'}
+              <input type="file" accept="image/*" onchange="uploadHsImage(event)" />
+            </label>
+            ${hs.image ? `<button class="btn-danger" onclick="removeHsImage()" style="font-size:0.8rem;">🗑️ حذف الصورة</button>` : ''}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>لون العلامة</label>
+          <div class="color-options">${colorsHTML}</div>
+        </div>
+        <div class="form-group">
+          <label>الوصف والملاحظات التفصيلية</label>
+          <textarea rows="3" oninput="updateHsField('description', this.value)">${escapeHTML(hs.description)}</textarea>
+        </div>
+        <div class="form-group">
+          <label>مواصفات فنية إضافية</label>
+          ${specsInputs}
+          <button onclick="addSpec()" style="width:fit-content; margin-top:4px;">➕ إضافة حقل مواصفات</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn-primary" onclick="setMode('view')" style="flex:1; justify-content:center;">✔️ حفظ ومعاينة</button>
+          <button class="btn-danger" onclick="deleteHotspot('${hs.id}')">🗑️ حذف</button>
+        </div>
+      `;
+    }
+  }
+
+  function uploadHsImage(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) return;
+    compressImage(file, 900, 0.8, (dataUrl) => {
+      hs.image = dataUrl;
+      saveState();
+      renderPanel();
+    });
+  }
+
+  function removeHsImage() {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) return;
+    hs.image = '';
+    saveState();
+    renderPanel();
+  }
+
+  function updateHsField(field, value) {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) return;
+    hs[field] = value;
+    saveState();
+    renderHotspots();
+  }
+
+  function updateHsColor(color) {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) return;
+    hs.color = color;
+    saveState();
+    renderHotspots();
+    renderPanel();
+  }
+
+  function addSpec() {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) return;
+    hs.specs = hs.specs || [];
+    hs.specs.push({ key: '', val: '' });
+    saveState();
+    renderPanel();
+  }
+
+  function updateSpec(idx, prop, val) {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs || !hs.specs[idx]) return;
+    hs.specs[idx][prop] = val;
+    saveState();
+  }
+
+  function removeSpec(idx) {
+    const hs = state.hotspots.find(h => h.id === state.selectedId);
+    if (!hs) return;
+    hs.specs.splice(idx, 1);
+    saveState();
+    renderPanel();
+  }
+
+  function deleteHotspot(id) {
+    state.hotspots = state.hotspots.filter(h => h.id !== id);
+    state.selectedId = null;
+    saveState();
+    renderHotspots();
+    closePanel();
+  }
+
+  function resetProject() {
+    if (!confirm('هل تريد حذف جميع النقاط وإعادة ضبط المخطط؟')) return;
+    state.hotspots = [];
+    state.selectedId = null;
+    saveState();
+    renderHotspots();
+    closePanel();
+  }
+
+  document.getElementById('jsonImport').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const data = JSON.parse(evt.target.result);
+        if (data.image && Array.isArray(data.hotspots)) {
+          state.image = data.image;
+          state.hotspots = data.hotspots;
+          state.selectedId = null;
+          closePanel();
+          mainImage.src = state.image;
+          saveState();
+          alert('تم استيراد المخطط بنجاح!');
+        }
+      } catch (err) {
+        alert('ملف غير صالح.');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  function buildStandaloneHTML() {
+    const payload = JSON.stringify({
+      image: state.image,
+      hotspots: state.hotspots
+    });
+    return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<title>مخطط تفاعلي</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { background: #1e293b; padding: 12px 16px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+  .workspace { flex: 1; display: flex; position: relative; overflow: hidden; }
+  .canvas { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
+  #box { position: relative; transform-origin: 0 0; display: inline-block; }
+  #img { display: block; max-width: none; border-radius: 6px; pointer-events: none; }
+  .dot { position: absolute; width: 28px; height: 28px; border-radius: 50%; transform: translate(-50%, -50%); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.6); cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; color: #fff; z-index: 5; }
+  .dot.active { transform: translate(-50%, -50%) scale(1.3); z-index: 10; }
+  .panel { width: 340px; max-width: 100vw; background: #1e293b; border-right: 1px solid #334155; padding: 16px; overflow-y: auto; display: none; flex-direction: column; gap: 12px; z-index: 20; }
+  .panel.open { display: flex; }
+  .pimg { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; border: 1px solid #334155; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td { padding: 8px; border-bottom: 1px solid #334155; font-size: 14px; }
+  td:first-child { color: #94a3b8; width: 42%; }
+  .ctrls { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 6px; background: rgba(30,41,59,0.9); padding: 6px; border-radius: 8px; z-index: 15; }
+  button { background: #334155; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+  @media (max-width: 768px) { .workspace { flex-direction: column; } .panel { width: 100%; height: 48vh; border-right: none; border-top: 1px solid #334155; } }
+</style>
+</head>
+<body>
+<header>
+  <strong>📍 مخطط تفاعلي (اضغط على النقاط لعرض البيانات)</strong>
+  <button onclick="fit()">🎯 ضبط العرض</button>
+</header>
+<div class="workspace">
+  <div class="canvas" id="canvas">
+    <div id="box"><img id="img" /><div id="layer"></div></div>
+    <div class="ctrls">
+      <button onclick="zoom(0.25)">➕</button>
+      <button onclick="zoom(-0.25)">➖</button>
+    </div>
+  </div>
+  <div class="panel" id="panel"></div>
+</div>
+<script>
+  const DATA = ${payload};
+  let sc = 1, px = 0, py = 0, drag = false, sx = 0, sy = 0;
+  const canvas = document.getElementById('canvas'), box = document.getElementById('box'), img = document.getElementById('img'), layer = document.getElementById('layer'), panel = document.getElementById('panel');
+  img.onload = () => { fit(); render(); };
+  img.src = DATA.image;
+  function fit() {
+    const r = canvas.getBoundingClientRect();
+    sc = Math.min((r.width - 30) / img.naturalWidth, (r.height - 30) / img.naturalHeight, 1);
+    px = (r.width - img.naturalWidth * sc) / 2;
+    py = (r.height - img.naturalHeight * sc) / 2;
+    upd();
+  }
+  function upd() { box.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + sc + ')'; }
+  function zoom(d) {
+    const r = canvas.getBoundingClientRect(), cx = r.width/2, cy = r.height/2, ns = Math.min(Math.max(sc + d, 0.2), 5);
+    px = cx - ((cx - px)/sc)*ns; py = cy - ((cy - py)/sc)*ns; sc = ns; upd();
+  }
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 0.15 : -0.15); }, { passive: false });
+  canvas.addEventListener('pointerdown', e => { if (!e.target.closest('.dot')) { drag = true; sx = e.clientX - px; sy = e.clientY - py; } });
+  window.addEventListener('pointermove', e => { if (drag) { px = e.clientX - sx; py = e.clientY - sy; upd(); } });
+  window.addEventListener('pointerup', () => drag = false);
+  function render() {
+    layer.innerHTML = '';
+    DATA.hotspots.forEach((h, i) => {
+      const d = document.createElement('div');
+      d.className = 'dot'; d.style.left = h.x + '%'; d.style.top = h.y + '%'; d.style.background = h.color; d.textContent = i + 1;
+      d.onclick = () => show(h, d);
+      layer.appendChild(d);
+    });
+  }
+  function show(h, el) {
+    document.querySelectorAll('.dot').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    panel.classList.add('open');
+    const im = h.image ? '<img class="pimg" src="' + h.image + '"/>' : '';
+    const rows = (h.specs || []).filter(s => s.key || s.val).map(s => '<tr><td>' + s.key + '</td><td>' + s.val + '</td></tr>').join('');
+    panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;"><span style="color:' + h.color + ';font-weight:bold;">' + (h.category||'') + '</span><button onclick="panel.classList.remove(\'open\')">✕</button></div>' +
+      '<h2>' + h.title + '</h2>' + im + '<p style="color:#cbd5e1;line-height:1.6;white-space:pre-line;">' + (h.description||'') + '</p>' +
+      (rows ? '<table>' + rows + '</table>' : '');
+  }
+<\/script>
+</body>
+</html>`;
+  }
+
+  function openExportModal() {
+    document.getElementById('exportCodeArea').value = buildStandaloneHTML();
+    document.getElementById('exportModal').classList.add('open');
+  }
+  function closeExportModal() { document.getElementById('exportModal').classList.remove('open'); }
+  function downloadStandaloneHTML() {
+    const code = buildStandaloneHTML();
+    const blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'interactive-diagram-v3.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  async function shareStandaloneHTML() {
+    const code = buildStandaloneHTML();
+    const file = new File([code], 'interactive-diagram-v3.html', { type: 'text/html' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ title: 'مخطط تفاعلي', files: [file] }); } catch (err) {}
+    } else {
+      alert('استخدم زر "تنزيل كملف HTML" ثم أرسله عبر واتساب أو تيليجرام.');
+    }
+  }
+  function downloadJSON() {
+    const dataStr = JSON.stringify({ image: state.image, hotspots: state.hotspots }, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'project-backup-v3.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  function copyExportCode() {
+    const area = document.getElementById('exportCodeArea');
+    area.select(); document.execCommand('copy');
+    alert('تم نسخ الكود بنجاح!');
+  }
+  function escapeHTML(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+  function escapeAttr(str) { return escapeHTML(str); }
+
+  init();
+</script>
+</body>
+</html>
